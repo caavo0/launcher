@@ -1,2 +1,5 @@
 # launcher
-android launcher
+
+Minimal siyah Android launcher (Kotlin + Jetpack Compose).
+
+APK: [Releases](../../releases/latest) sayfasindan `launcher.apk` indir.
