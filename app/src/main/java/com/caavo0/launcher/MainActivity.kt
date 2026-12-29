@@ -67,7 +67,7 @@ class MainActivity : ComponentActivity() {
                         if (drawerOpen) {
                             Drawer(
                                 apps = apps,
-                                onLaunch = { drawerOpen = false; launchApp(this, it) },
+                                onLaunch = { drawerOpen = false; launchApp(this@MainActivity, it) },
                                 onToggleDock = ::toggleDock,
                                 onClose = { drawerOpen = false }
                             )
@@ -76,7 +76,7 @@ class MainActivity : ComponentActivity() {
                                 dockApps = dock.mapNotNull { key -> apps.firstOrNull { it.key == key } },
                                 showSetDefault = !isDefault,
                                 onSetDefault = ::askDefault,
-                                onLaunch = { launchApp(this, it) },
+                                onLaunch = { launchApp(this@MainActivity, it) },
                                 onOpenDrawer = { drawerOpen = true }
                             )
                         }
