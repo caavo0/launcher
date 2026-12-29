@@ -54,13 +54,6 @@ fun Home(
     onLaunch: (App) -> Unit,
     onOpenDrawer: () -> Unit
 ) {
-    var now by remember { mutableStateOf(Date()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            now = Date()
-            delay(1000)
-        }
-    }
     var drag by remember { mutableFloatStateOf(0f) }
     val openDrawer by rememberUpdatedState(onOpenDrawer)
 
@@ -78,8 +71,7 @@ fun Home(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Spacer(Modifier.height(48.dp))
-        Text(format("HH:mm", now), color = Color.White, fontSize = 80.sp, fontWeight = FontWeight.Thin)
-        Text(format("d MMMM EEEE", now), color = Color.Gray, fontSize = 18.sp)
+        Clock()
         if (showSetDefault) {
             TextButton(onClick = onSetDefault) { Text("Varsayılan yap", color = Color.White) }
         }
@@ -94,6 +86,22 @@ fun Home(
     }
 }
 
+// Saat ayri: her guncellemede butun ana ekran yeniden cizilmesin.
+@Composable
+private fun Clock() {
+    var now by remember { mutableStateOf(Date()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            now = Date()
+            delay(1000 - System.currentTimeMillis() % 1000)
+        }
+    }
+    val time = format("HH:mm", now)
+    val date = format("d MMMM EEEE", now)
+    Text(time, color = Color.White, fontSize = 80.sp, fontWeight = FontWeight.Thin)
+    Text(date, color = Color.Gray, fontSize = 18.sp)
+}
+
 @Composable
 fun Drawer(
     apps: List<App>,
@@ -102,7 +110,7 @@ fun Drawer(
     onClose: () -> Unit
 ) {
     var query by remember { mutableStateOf("") }
-    val shown = apps.filter { it.label.contains(query.trim(), ignoreCase = true) }
+    val shown = remember(apps, query) { apps.filter { it.label.contains(query.trim(), ignoreCase = true) } }
 
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {

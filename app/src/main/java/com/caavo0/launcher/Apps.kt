@@ -22,7 +22,7 @@ fun loadApps(context: Context): List<App> {
             App(
                 label = it.loadLabel(pm).toString(),
                 component = ComponentName(it.activityInfo.packageName, it.activityInfo.name),
-                icon = it.loadIcon(pm).toBitmap(128, 128).asImageBitmap()
+                icon = it.loadIcon(pm).toBitmap(128, 128).asImageBitmap().also { img -> img.prepareToDraw() }
             )
         }
         .sortedBy { it.label.lowercase() }

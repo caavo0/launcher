@@ -1,8 +1,10 @@
 package com.caavo0.launcher
 
 import android.app.role.RoleManager
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -19,22 +21,36 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
     private var drawerOpen by mutableStateOf(false)
-    private var resumeCount by mutableIntStateOf(0)
+    private var packageVersion by mutableIntStateOf(0)
+
+    // Liste yalnizca uygulama yuklenip silinince yeniden okunur.
+    private val packageReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            packageVersion++
+        }
+    }
     private var isDefault by mutableStateOf(false)
     private var apps by mutableStateOf(emptyList<App>())
     private var dock by mutableStateOf(emptyList<String>())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_PACKAGE_ADDED)
+            addAction(Intent.ACTION_PACKAGE_REMOVED)
+            addAction(Intent.ACTION_PACKAGE_CHANGED)
+            addDataScheme("package")
+        }
+        ContextCompat.registerReceiver(this, packageReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(background = Color.Black, surface = Color.Black)) {
-                // Uygulama yuklenip silinmis olabilir: her donuste listeyi yenile.
-                LaunchedEffect(resumeCount) {
+                LaunchedEffect(packageVersion) {
                     val loaded = withContext(Dispatchers.IO) { loadApps(this@MainActivity) }
                     apps = loaded
                     dock = loadDock(this@MainActivity, loaded)
@@ -65,8 +81,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        resumeCount++
         isDefault = isDefaultLauncher()
+    }
+
+    override fun onDestroy() {
+        unregisterReceiver(packageReceiver)
+        super.onDestroy()
     }
 
     // Ana ekran tusuna basilinca cekmeceyi kapat.
