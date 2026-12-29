@@ -9,7 +9,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 
@@ -38,5 +37,5 @@ fun FpsCounter(modifier: Modifier = Modifier) {
             }
         }
     }
-    Text("$fps FPS", modifier = modifier, color = Color.Gray, fontSize = 10.sp)
+    Text("$fps FPS", modifier = modifier, color = Ash, fontSize = 10.sp)
 }

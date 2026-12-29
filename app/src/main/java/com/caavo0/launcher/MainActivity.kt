@@ -24,7 +24,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
@@ -42,10 +41,12 @@ class MainActivity : ComponentActivity() {
     }
     private var isDefault by mutableStateOf(false)
     private var apps by mutableStateOf(emptyList<App>())
-    private var dock by mutableStateOf(emptyList<String>())
+    private var favorites by mutableStateOf(emptyList<String>())
+    private var showFps by mutableStateOf(true)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        showFps = loadFpsVisible(this)
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_PACKAGE_ADDED)
             addAction(Intent.ACTION_PACKAGE_REMOVED)
@@ -54,33 +55,37 @@ class MainActivity : ComponentActivity() {
         }
         ContextCompat.registerReceiver(this, packageReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme(background = Color.Black, surface = Color.Black)) {
+            MaterialTheme(colorScheme = darkColorScheme(background = Ink, surface = Ink)) {
                 LaunchedEffect(packageVersion) {
                     val loaded = withContext(Dispatchers.IO) { loadApps(this@MainActivity) }
                     apps = loaded
-                    dock = loadDock(this@MainActivity, loaded)
+                    favorites = loadFavorites(this@MainActivity, loaded)
                 }
                 BackHandler { drawerOpen = false }
 
-                Surface(color = Color.Black) {
+                Surface(color = Ink) {
                     Box {
                         if (drawerOpen) {
                             Drawer(
                                 apps = apps,
+                                favorites = favorites,
                                 onLaunch = { drawerOpen = false; launchApp(this@MainActivity, it) },
-                                onToggleDock = ::toggleDock,
-                                onClose = { drawerOpen = false }
+                                onToggleFavorite = ::toggleFavorite
                             )
                         } else {
                             Home(
-                                dockApps = dock.mapNotNull { key -> apps.firstOrNull { it.key == key } },
+                                favorites = favorites.mapNotNull { key -> apps.firstOrNull { it.key == key } },
                                 showSetDefault = !isDefault,
                                 onSetDefault = ::askDefault,
                                 onLaunch = { launchApp(this@MainActivity, it) },
-                                onOpenDrawer = { drawerOpen = true }
+                                onOpenDrawer = { drawerOpen = true },
+                                onToggleFps = {
+                                    showFps = !showFps
+                                    saveFpsVisible(this@MainActivity, showFps)
+                                }
                             )
                         }
-                        FpsCounter(Modifier.statusBarsPadding().padding(start = 8.dp))
+                        if (showFps) FpsCounter(Modifier.statusBarsPadding().padding(start = 8.dp))
                     }
                 }
             }
@@ -103,13 +108,13 @@ class MainActivity : ComponentActivity() {
         drawerOpen = false
     }
 
-    private fun toggleDock(app: App) {
+    private fun toggleFavorite(app: App) {
         val message = when {
-            app.key in dock -> { dock = dock - app.key; "Dock'tan kaldırıldı" }
-            dock.size >= DOCK_SIZE -> "Dock dolu, önce birini kaldır"
-            else -> { dock = dock + app.key; "Dock'a eklendi" }
+            app.key in favorites -> { favorites = favorites - app.key; "Ana ekrandan kaldırıldı" }
+            favorites.size >= MAX_FAVORITES -> "Ana ekran dolu, önce birini kaldır"
+            else -> { favorites = favorites + app.key; "Ana ekrana eklendi" }
         }
-        saveDock(this, dock)
+        saveFavorites(this, favorites)
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
 
