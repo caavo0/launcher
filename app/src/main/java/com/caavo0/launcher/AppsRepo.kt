@@ -80,7 +80,7 @@ fun defaultLayout(context: Context, apps: List<App>, oldDock: List<String>?): La
         apps.firstOrNull { it.packageName == pkg }?.key
     }.distinct()
     val dock = oldDock?.filter { key -> apps.any { it.key == key } }?.takeIf { it.isNotEmpty() } ?: basics
-    val home = apps.filter { it.key !in dock }.take(12).map { Item.Shortcut(it.key) }
+    val home = apps.filter { it.key !in dock }.take(16).map { Item.Shortcut(it.key) }
     return Layout(home, dock.take(MAX_DOCK))
 }
 

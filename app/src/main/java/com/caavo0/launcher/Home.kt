@@ -86,7 +86,7 @@ fun Home(
     ) {
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val cellHeight = settings.iconSize + if (settings.labels) 36f else 18f
-            val widgets = settings.clockSize * 1.25f + 70f + if (settings.calendar) 94f else 0f
+            val widgets = settings.clockSize * 1.25f + 132f + if (settings.calendar) 94f else 0f
             val firstRows = ((maxHeight.value - widgets - 12f) / cellHeight).toInt().coerceAtLeast(1)
             val rows = ((maxHeight.value - 24f) / cellHeight).toInt().coerceAtLeast(1)
             val pages = remember(layout.home, settings.columns, firstRows, rows) {
@@ -104,12 +104,22 @@ fun Home(
                                 Spacer(Modifier.height(10.dp))
                                 CalendarWidget()
                             }
-                            // Bos kalan yuksekligi widget ile ikonlar arasina ver.
+                            Spacer(Modifier.height(10.dp))
+                            Text(
+                                "Uygulama ara",
+                                color = Mist, fontSize = 15.sp,
+                                modifier = Modifier.fillMaxWidth()
+                                    .press(onClick = { act.openDrawer() })
+                                    .glass(24.dp)
+                                    .padding(horizontal = 20.dp, vertical = 13.dp)
+                            )
+                            // Bos kalan yuksekligi ikonlarin ustune ve altina esit dagit.
                             Spacer(Modifier.weight(1f))
                         } else {
                             Spacer(Modifier.height(16.dp))
                         }
                         HomeGrid(pages.getOrElse(page) { emptyList() }, apps, settings, cellHeight, act)
+                        if (page == 0) Spacer(Modifier.weight(1f))
                     }
                 }
                 if (pages.size > 1) {
@@ -235,6 +245,14 @@ private fun Cell(
                 scaleY = lift
             }
             .pointerInput(item.id) {
+                detectTapGestures(
+                    onTap = {
+                        val app = (current as? Item.Shortcut)?.let { all[it.key] }
+                        if (app != null) act.launch(app, own()?.toAndroid()) else act.openFolder(current.id)
+                    }
+                )
+            }
+            .pointerInput(item.id) {
                 detectDragGesturesAfterLongPress(
                     onDragStart = {
                         dragging = true
@@ -253,15 +271,6 @@ private fun Cell(
                     change.consume()
                     drag += amount
                 }
-            }
-            .pointerInput(item.id) {
-                detectTapGestures(
-                    onLongPress = {},
-                    onTap = {
-                        val app = (current as? Item.Shortcut)?.let { all[it.key] }
-                        if (app != null) act.launch(app, own()?.toAndroid()) else act.openFolder(current.id)
-                    }
-                )
             }
     ) {
         when (item) {
