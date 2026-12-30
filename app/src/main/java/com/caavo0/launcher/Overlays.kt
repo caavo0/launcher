@@ -68,7 +68,8 @@ class MenuActions(
     val addToFolder: (String) -> Unit,
     val newFolder: () -> Unit,
     val info: () -> Unit,
-    val uninstall: () -> Unit
+    val uninstall: () -> Unit,
+    val toggleHidden: () -> Unit
 )
 
 @Composable
@@ -78,6 +79,7 @@ fun AppMenu(
     settings: Settings,
     shortcuts: List<ShortcutInfo>,
     actions: MenuActions,
+    hidden: Boolean,
     onClose: () -> Unit
 ) {
     var folders by remember { mutableStateOf(false) }
@@ -92,7 +94,11 @@ fun AppMenu(
                 AppIcon(app, settings, 40f)
                 Text(app.label, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 14.dp))
             }
-            if (folders) {
+            if (hidden) {
+                MenuRow("Gizlemeyi kaldır") { actions.toggleHidden() }
+                MenuRow("Uygulama bilgisi") { actions.info() }
+                MenuRow("Kaldır", Color(0xFFFF9C9C)) { actions.uninstall() }
+            } else if (folders) {
                 layout.home.filterIsInstance<Item.Folder>().forEach { folder ->
                     MenuRow(folder.name) { actions.addToFolder(folder.id) }
                 }
@@ -105,6 +111,7 @@ fun AppMenu(
                 MenuRow(if (onHome) "Ana ekrandan kaldır" else "Ana ekrana ekle") { actions.toggleHome() }
                 MenuRow(if (app.key in layout.dock) "Dock'tan çıkar" else "Dock'a ekle") { actions.toggleDock() }
                 MenuRow("Klasöre ekle") { folders = true }
+                MenuRow("Gizle") { actions.toggleHidden() }
                 MenuRow("Uygulama bilgisi") { actions.info() }
                 MenuRow("Kaldır", Color(0xFFFF9C9C)) { actions.uninstall() }
             }
@@ -166,6 +173,40 @@ fun FolderView(
                 if (editing) "Bitti" else "Düzenle", color = Mist, fontSize = 13.sp,
                 modifier = Modifier.press(onClick = { editing = !editing }).padding(8.dp)
             )
+        }
+    }
+}
+
+@Composable
+fun HiddenView(
+    apps: List<App>,
+    settings: Settings,
+    launch: (App, Rect?) -> Unit,
+    menu: (App) -> Unit,
+    onClose: () -> Unit
+) {
+    Scrim(onClose) {
+        Column(
+            Modifier.fillMaxWidth().glass(36.dp, strength = 1.4f)
+                .background(Ink.copy(alpha = 0.55f))
+                .heightIn(max = 560.dp).verticalScroll(rememberScrollState())
+                .padding(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text("Gizli uygulamalar", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 18.dp))
+            if (apps.isEmpty()) {
+                Text("Bir uygulamaya basılı tutup Gizle'yi seç.", color = Mist, fontSize = 14.sp, textAlign = TextAlign.Center)
+            }
+            apps.chunked(3).forEach { row ->
+                Row(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
+                    row.forEach { app ->
+                        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                            AppCell(app, settings, true, Modifier.press(onClick = { launch(app, it) }, onLongClick = { menu(app) }))
+                        }
+                    }
+                    repeat(3 - row.size) { Box(Modifier.weight(1f)) }
+                }
+            }
         }
     }
 }

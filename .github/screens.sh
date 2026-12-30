@@ -24,3 +24,16 @@ shot 6-tint-home
 adb shell input swipe 540 1700 540 500 250
 shot 7-tint-drawer
 adb logcat -d | grep -E -A15 "FATAL EXCEPTION" > shots/crash.txt || true
+# gizleme: menuden Gizle, sonra ayarlardan gizli liste
+adb shell input keyevent KEYCODE_HOME
+sleep 3
+adb shell input swipe 915 1060 915 1060 900
+shot 8-menu-hide
+adb shell input tap 500 1374
+sleep 2
+shot 9-after-hide
+adb shell input swipe 30 1150 30 1150 1200
+sleep 3
+adb shell input tap 900 1146
+shot 10-hidden
+adb logcat -d | grep -E -A15 "FATAL EXCEPTION" > shots/crash.txt || true

@@ -64,6 +64,9 @@ class LauncherState(private val store: Store) {
     var openFolder by mutableStateOf<String?>(null)
     var menu by mutableStateOf<App?>(null)
     var editing by mutableStateOf(false)
+    var hidden by mutableStateOf(store.hidden())
+        private set
+    var showHidden by mutableStateOf(false)
     var homePressed by mutableStateOf(0)
 
     fun update(value: Settings) {
@@ -124,7 +127,20 @@ class LauncherState(private val store: Store) {
         update(layout.copy(home = home))
     }
 
+    /** Gizlenen uygulama ana ekrandan, klasorlerden ve dock'tan da cikar. */
+    fun toggleHidden(key: String) {
+        hidden = if (key in hidden) hidden - key else hidden + key
+        store.saveHidden(hidden)
+        if (key in hidden) {
+            val home = layout.home.filter { it.id != key }.map {
+                if (it is Item.Folder) it.copy(keys = it.keys - key) else it
+            }
+            update(Layout(home, layout.dock - key))
+        }
+    }
+
     fun closeAll() {
+        showHidden = false
         menu = null
         openFolder = null
         editing = false
@@ -133,7 +149,7 @@ class LauncherState(private val store: Store) {
 }
 
 @Composable
-fun LauncherRoot(state: LauncherState, setDefault: () -> Unit) {
+fun LauncherRoot(state: LauncherState, setDefault: () -> Unit, openHidden: () -> Unit) {
     val context = LocalContext.current
     val view = LocalView.current
     val focus = LocalFocusManager.current
@@ -204,6 +220,7 @@ fun LauncherRoot(state: LauncherState, setDefault: () -> Unit) {
             state.menu != null -> state.menu = null
             state.openFolder != null -> state.openFolder = null
             state.editing -> state.editing = false
+            state.showHidden -> state.showHidden = false
             else -> settle(false)
         }
     }
@@ -221,7 +238,8 @@ fun LauncherRoot(state: LauncherState, setDefault: () -> Unit) {
         dragDrawer = { drag(it) },
         releaseDrawer = { if (drawer.value > 0f) settle(drawer.value > 0.18f) },
         openDrawer = { settle(true) },
-        setDefault = setDefault
+        setDefault = setDefault,
+        openHidden = openHidden
     )
 
     val style = GlassStyle(settings.glass, accents.getOrElse(settings.accent) { accents[0] }, wallpapers)
@@ -248,7 +266,7 @@ fun LauncherRoot(state: LauncherState, setDefault: () -> Unit) {
                     translationY = (1f - drawer.value) * this.size.height * 0.25f
                     alpha = drawer.value
                 }) {
-                    Drawer(state.apps, settings, pull, launch, { app, _ -> state.menu = app }, { state.editing = true })
+                    Drawer(state.apps.filter { it.key !in state.hidden }, settings, pull, launch, { app, _ -> state.menu = app }, { state.editing = true })
                 }
             }
 
@@ -277,6 +295,15 @@ fun LauncherRoot(state: LauncherState, setDefault: () -> Unit) {
                 }
             }
 
+            AnimatedVisibility(state.showHidden, enter = enter, exit = exit) {
+                HiddenView(
+                    state.apps.filter { it.key in state.hidden }, settings,
+                    launch = { app, from -> state.showHidden = false; launch(app, from) },
+                    menu = { state.menu = it },
+                    onClose = { state.showHidden = false }
+                )
+            }
+
             val lastMenu = rememberLast(state.menu)
             AnimatedVisibility(state.menu != null, enter = enter, exit = exit) {
                 lastMenu?.let { app ->
@@ -301,8 +328,9 @@ fun LauncherRoot(state: LauncherState, setDefault: () -> Unit) {
                         addToFolder = { state.addToFolder(app, it); done() },
                         newFolder = { state.addToFolder(app, null); done() },
                         info = { appInfo(context, app); done() },
-                        uninstall = { uninstall(context, app); done() }
-                    ), onClose = ::done)
+                        uninstall = { uninstall(context, app); done() },
+                        toggleHidden = { state.toggleHidden(app.key); done() }
+                    ), hidden = app.key in state.hidden, onClose = ::done)
                 }
             }
 
@@ -315,6 +343,7 @@ fun LauncherRoot(state: LauncherState, setDefault: () -> Unit) {
                     settings, state::update,
                     pickPhoto = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                     setDefault = setDefault,
+                    openHidden = { state.editing = false; openHidden() },
                     onClose = { state.editing = false }
                 )
             }

@@ -1,5 +1,6 @@
 package com.caavo0.launcher
 
+import android.app.KeyguardManager
 import android.app.role.RoleManager
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -13,6 +14,7 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -32,6 +34,26 @@ class MainActivity : ComponentActivity() {
     private val packageReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             packageVersion++
+        }
+    }
+
+    // Gizli uygulamalar telefonun ekran kilidiyle korunur.
+    private val unlock = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        if (it.resultCode == RESULT_OK) state.showHidden = true
+    }
+
+    private fun openHidden() {
+        val keyguard = getSystemService(KeyguardManager::class.java)
+        @Suppress("DEPRECATION")
+        val intent = if (keyguard.isDeviceSecure) keyguard.createConfirmDeviceCredentialIntent("Gizli uygulamalar", null) else null
+        if (intent != null) unlock.launch(intent) else state.showHidden = true
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (state.showHidden) {
+            state.showHidden = false
+            state.menu = null
         }
     }
 
@@ -58,7 +80,7 @@ class MainActivity : ComponentActivity() {
                     val flag = WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER
                     if (state.settings.wallpaper == WALLPAPER_SYSTEM) window.addFlags(flag) else window.clearFlags(flag)
                 }
-                LauncherRoot(state, ::askDefault)
+                LauncherRoot(state, ::askDefault, ::openHidden)
             }
         }
     }

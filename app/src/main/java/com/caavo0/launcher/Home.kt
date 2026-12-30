@@ -3,6 +3,9 @@ package com.caavo0.launcher
 import android.graphics.Rect
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -35,6 +38,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -54,7 +58,8 @@ class HomeActions(
     val dragDrawer: (Float) -> Unit,
     val releaseDrawer: () -> Unit,
     val openDrawer: () -> Unit,
-    val setDefault: () -> Unit
+    val setDefault: () -> Unit,
+    val openHidden: () -> Unit
 )
 
 @Composable
@@ -70,6 +75,28 @@ fun Home(
     Column(
         Modifier
             .fillMaxSize()
+            // Iki parmakla yukari: gizli uygulamalar. Ilk gecisten tuketildigi icin ikonlar tepki vermez.
+            .pointerInput(Unit) {
+                val threshold = 80.dp.toPx()
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    var travelled = 0f
+                    var opened = false
+                    var twoFingers = false
+                    do {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        if (event.changes.count { it.pressed } >= 2) {
+                            twoFingers = true
+                            travelled += event.calculatePan().y
+                            if (!opened && travelled < -threshold) {
+                                opened = true
+                                act.openHidden()
+                            }
+                        }
+                        if (twoFingers) event.changes.forEach { it.consume() }
+                    } while (event.changes.any { it.pressed })
+                }
+            }
             .pointerInput(Unit) {
                 detectVerticalDragGestures(
                     onDragEnd = { act.releaseDrawer() },

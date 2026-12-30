@@ -65,6 +65,10 @@ class Store(context: Context) {
         prefs.edit().putString("layout", json.toString()).apply()
     }
 
+    fun hidden(): Set<String> = prefs.getStringSet("hidden", emptySet()).orEmpty().toSet()
+
+    fun saveHidden(keys: Set<String>) = prefs.edit().putStringSet("hidden", keys).apply()
+
     /** Onceki surumun dock secimi. */
     fun oldDock(): List<String>? = prefs.getString("dock", null)?.split("|")
 

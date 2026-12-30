@@ -34,6 +34,7 @@ fun SettingsSheet(
     change: (Settings) -> Unit,
     pickPhoto: () -> Unit,
     setDefault: () -> Unit,
+    openHidden: () -> Unit,
     onClose: () -> Unit
 ) {
     Scrim(onClose, Alignment.BottomCenter) {
@@ -45,7 +46,13 @@ fun SettingsSheet(
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text("Ayarlar", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Ayarlar", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Text(
+                    "Gizli uygulamalar", color = LocalGlass.current.accent, fontSize = 13.sp,
+                    modifier = Modifier.press(onClick = { openHidden() }).padding(8.dp)
+                )
+            }
 
             Title("Cam efekti")
             Chips(GlassMode.entries.map { it.title }, settings.glass.ordinal) { change(settings.copy(glass = GlassMode.entries[it])) }
