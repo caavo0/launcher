@@ -37,5 +37,5 @@ fun FpsCounter(modifier: Modifier = Modifier) {
             }
         }
     }
-    Text("$fps FPS", modifier = modifier, color = Ash, fontSize = 10.sp)
+    Text("$fps FPS", modifier = modifier, color = Mist, fontSize = 10.sp)
 }
