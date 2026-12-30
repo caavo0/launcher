@@ -1,19 +1,19 @@
 package com.caavo0.launcher
 
+import android.app.ActivityOptions
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.graphics.drawable.toBitmap
 import android.provider.MediaStore
 import java.text.Collator
-import java.util.Locale
 
-// Ikon yok: liste aninda acilir, bellek neredeyse bos kalir.
-data class App(val label: String, val component: ComponentName) {
+// Ikonlar arka planda bir kez hazirlanir, kaydirirken is yapilmaz.
+data class App(val label: String, val component: ComponentName, val icon: ImageBitmap) {
     val key: String get() = component.flattenToString()
-    val letter: String
-        get() = label.firstOrNull()?.takeIf { it.isLetter() }
-            ?.toString()?.uppercase(Locale.getDefault()) ?: "#"
 }
 
 fun loadApps(context: Context): List<App> {
@@ -25,7 +25,8 @@ fun loadApps(context: Context): List<App> {
         .map {
             App(
                 label = it.loadLabel(pm).toString().trim(),
-                component = ComponentName(it.activityInfo.packageName, it.activityInfo.name)
+                component = ComponentName(it.activityInfo.packageName, it.activityInfo.name),
+                icon = it.loadIcon(pm).toBitmap(144, 144).asImageBitmap().also { img -> img.prepareToDraw() }
             )
         }
         .sortedWith { a, b -> collator.compare(a.label, b.label) }
@@ -36,7 +37,8 @@ fun launchApp(context: Context, app: App) {
         .addCategory(Intent.CATEGORY_LAUNCHER)
         .setComponent(app.component)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
-    runCatching { context.startActivity(intent) }
+    val fade = ActivityOptions.makeCustomAnimation(context, android.R.anim.fade_in, android.R.anim.fade_out)
+    runCatching { context.startActivity(intent, fade.toBundle()) }
 }
 
 private const val PREFS = "launcher"

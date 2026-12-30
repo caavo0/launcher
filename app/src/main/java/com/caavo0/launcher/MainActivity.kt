@@ -12,6 +12,18 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -64,13 +76,28 @@ class MainActivity : ComponentActivity() {
                 BackHandler { drawerOpen = false }
 
                 Surface(color = Ink) {
-                    Box {
-                        if (drawerOpen) {
+                    Box(Modifier.fillMaxSize().background(Backdrop)) {
+                        AnimatedContent(
+                            targetState = drawerOpen,
+                            transitionSpec = {
+                                val soft = tween<Float>(320, easing = FastOutSlowInEasing)
+                                if (targetState) {
+                                    (slideInVertically(tween(380, easing = FastOutSlowInEasing)) { it / 5 } + fadeIn(soft)) togetherWith
+                                        (fadeOut(tween(180)) + scaleOut(soft, targetScale = 0.94f))
+                                } else {
+                                    (fadeIn(soft) + scaleIn(soft, initialScale = 0.94f)) togetherWith
+                                        (slideOutVertically(tween(300, easing = FastOutSlowInEasing)) { it / 5 } + fadeOut(tween(200)))
+                                }
+                            },
+                            label = "drawer"
+                        ) { open ->
+                        if (open) {
                             Drawer(
                                 apps = apps,
                                 favorites = favorites,
                                 onLaunch = { drawerOpen = false; launchApp(this@MainActivity, it) },
-                                onToggleFavorite = ::toggleFavorite
+                                onToggleFavorite = ::toggleFavorite,
+                                onClose = { drawerOpen = false }
                             )
                         } else {
                             Home(
@@ -84,6 +111,7 @@ class MainActivity : ComponentActivity() {
                                     saveFpsVisible(this@MainActivity, showFps)
                                 }
                             )
+                        }
                         }
                         if (showFps) FpsCounter(Modifier.statusBarsPadding().padding(start = 8.dp))
                     }
